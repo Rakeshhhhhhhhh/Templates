@@ -1,0 +1,52 @@
+trigger:
+  branches:
+    include:
+      - CapStone
+
+variables:
+  buildproject: 'Equinox.sln'
+  BuildConfiguration: 'Release'
+
+jobs:
+  - job: Job_1
+    displayName: Agent job 1
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - checkout: self
+        fetchDepth: 1
+
+      - task: UseDotNet@2
+        displayName: Install .NET 6 SDK
+        inputs:
+          packageType: sdk
+          version: '6.0.x'
+
+      - task: DotNetCoreCLI@2
+        displayName: Restore
+        inputs:
+          command: restore
+          projects: $(buildproject)
+
+      - task: DotNetCoreCLI@2
+        displayName: Build
+        inputs:
+          command: build
+          projects: $(buildproject)
+          arguments: --configuration $(BuildConfiguration) --no-restore
+
+      - task: DotNetCoreCLI@2
+        displayName: Publish
+        inputs:
+          command: publish
+          publishWebProjects: false
+          projects: '**/Equinox.UI.Web.csproj'
+          arguments: --configuration $(BuildConfiguration) --output $(Build.ArtifactStagingDirectory)
+          zipAfterPublish: true
+
+      - task: PublishBuildArtifacts@1
+        displayName: Publish Artifact
+        condition: succeeded()
+        inputs:
+          PathtoPublish: $(Build.ArtifactStagingDirectory)
+          ArtifactName: drop
